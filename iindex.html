@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RamazonApp V6 Ultra</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;700&display=swap');
+
+        :root {
+            --gold: #FFD700;
+            --emerald: #013220;
+            --dark: #050505;
+            --card-bg: rgba(255, 255, 255, 0.07);
+            --accent: #d4af37;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body { margin: 0; background: var(--dark); color: white; font-family: 'Ubuntu', sans-serif; height: 100vh; overflow: hidden; }
+
+        /* Splash Screen */
+        #splash {
+            position: fixed; inset: 0; z-index: 9999;
+            background: radial-gradient(circle, var(--emerald), #000);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #lottie-box { width: 320px; height: 320px; cursor: pointer; filter: drop-shadow(0 0 25px var(--gold)); }
+
+        /* Main Wrapper */
+        #main-container { display: none; height: 100vh; flex-direction: column; padding: 20px; overflow-y: auto; background-image: url('https://www.transparenttextures.com/patterns/black-linen.png'); }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid rgba(255,215,0,0.1); padding-bottom: 10px; }
+        .logo { font-size: 24px; font-weight: 700; background: linear-gradient(to right, var(--gold), #fff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Stats Panel */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-item { background: var(--card-bg); border-radius: 20px; padding: 15px; text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+        .stat-item i { color: var(--gold); margin-bottom: 8px; font-size: 22px; }
+        .stat-item b { display: block; font-size: 20px; }
+
+        /* Menu Grid */
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .menu-btn { 
+            background: var(--card-bg); border-radius: 25px; padding: 25px 10px; text-align: center; 
+            border: 1px solid rgba(255,255,255,0.05); transition: 0.3s; position: relative;
+        }
+        .menu-btn.locked { opacity: 0.4; filter: grayscale(1); }
+        .menu-btn i { font-size: 32px; color: var(--gold); margin-bottom: 12px; }
+        .menu-btn h4 { margin: 0; font-size: 13px; letter-spacing: 1px; }
+        .badge { font-size: 10px; color: #2ecc71; margin-top: 8px; font-family: monospace; font-weight: bold; }
+
+        /* Modals */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.98); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 15px; }
+        .modal-content { 
+            background: #0d0d0d; border: 1px solid var(--gold); border-radius: 35px; 
+            width: 100%; max-width: 450px; padding: 25px; max-height: 85vh; overflow-y: auto;
+            position: relative; box-shadow: 0 0 30px rgba(255,215,0,0.1);
+        }
+
+        /* AI Chat & Ism */
+        .chat-box { height: 300px; overflow-y: auto; background: #000; border-radius: 20px; padding: 15px; margin-bottom: 15px; border: 1px solid #222; }
+        .msg { margin-bottom: 12px; padding: 12px; border-radius: 15px; font-size: 14px; line-height: 1.5; }
+        .msg.user { background: var(--gold); color: #000; margin-left: 20%; }
+        .msg.ai { background: #1a1a1a; color: #fff; margin-right: 20%; border-left: 3px solid var(--gold); }
+
+        .input-row { display: flex; gap: 10px; }
+        .input-row input { flex: 1; background: #222; border: none; padding: 15px; border-radius: 15px; color: white; }
+
+        /* Recipes */
+        .recipe-card { background: #1a1a1a; border-radius: 20px; padding: 15px; margin-bottom: 15px; border: 1px solid #333; }
+        .recipe-card img { width: 100%; border-radius: 15px; margin-bottom: 10px; }
+
+        .btn-gold { background: linear-gradient(45deg, var(--gold), #ffaa00); color: black; border: none; padding: 15px; border-radius: 15px; font-weight: bold; width: 100%; margin-top: 10px; cursor: pointer; }
+        .btn-close { background: #222; color: white; border: none; padding: 12px; border-radius: 15px; width: 100%; margin-top: 15px; opacity: 0.7; }
+
+        /* Animations */
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .inf { font-size: 18px; color: var(--gold); text-shadow: 0 0 8px var(--gold); }
+    </style>
+</head>
+<body>
+
+<audio id="snd-click" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+<audio id="snd-win" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+<audio id="snd-magic" src="https://assets.mixkit.co/active_storage/sfx/2020/2020-preview.mp3"></audio>
+
+<div id="splash">
+    <div id="lottie-box" onclick="startApp()"></div>
+    <p style="color:var(--gold); letter-spacing:4px; font-weight:bold; animation: bounce 2s infinite;">QUTINI OCHING</p>
+</div>
+
+<div id="main-container">
+    <div class="header">
+        <div class="logo">RAMAZONAPP V6</div>
+        <div onclick="openModule('history')" style="cursor:pointer; color:var(--gold); font-size:22px;"><i class="fas fa-history"></i></div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-item"><i class="fas fa-star"></i><small style="display:block">Yulduzlar</small><b id="stars-val">0</b></div>
+        <div class="stat-item"><i class="fas fa-bolt"></i><small style="display:block">Imkoniyat</small><b id="limit-val">3</b></div>
+    </div>
+
+    <div class="menu-grid">
+        <div class="menu-btn" id="m-chat" onclick="openModule('chat')">
+            <i class="fas fa-kaaba"></i><h4>AI TAQVO</h4>
+            <div class="badge" id="t-chat">Yuklanmoqda...</div>
+        </div>
+        <div class="menu-btn locked" id="m-ism" onclick="openModule('ism')">
+            <i class="fas fa-id-card"></i><h4>ISM SIRLARI</h4>
+            <div class="badge" id="t-ism">QULFLANGAN</div>
+        </div>
+        <div class="menu-btn locked" id="m-taom" onclick="openModule('taom')">
+            <i class="fas fa-utensils"></i><h4>RETSEPTLAR</h4>
+            <div class="badge" id="t-taom">QULFLANGAN</div>
+        </div>
+        <div class="menu-btn locked" id="m-gift" onclick="openModule('gift')">
+            <i class="fas fa-gift"></i><h4>SOVG'ALAR</h4>
+            <div class="badge" id="t-gift">QULFLANGAN</div>
+        </div>
+    </div>
+
+    <button class="btn-gold" style="background:#0088cc; color:white; margin-top:25px;" onclick="shareToFriend()">
+        <i class="fab fa-telegram"></i> DO'STLARGA ULASHISH (+1)
+    </button>
+</div>
+
+<div class="modal" id="win-modal">
+    <div class="modal-content" style="text-align:center;">
+        <div id="lottie-win-anim" style="width:140px; margin:auto;"></div>
+        <h2 id="win-title" style="color:var(--gold)">MUBORAK!</h2>
+        <p id="win-desc"></p>
+        <button class="btn-gold" onclick="closeWin()">QABUL QILISH</button>
+    </div>
+</div>
+
+<div class="modal" id="app-modal">
+    <div class="modal-content">
+        <div id="mod-body"></div>
+        <button class="btn-close" onclick="closeAppModal()">YOPISH</button>
+    </div>
+</div>
+
+<script>
+    const GROQ_KEY = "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"; // API KEYNI SHU YERGA YOZING
+    let stars = parseInt(localStorage.getItem('v6_stars')) || 0;
+    let limits = parseInt(localStorage.getItem('v6_limits')) || 3;
+    let unlocked = JSON.parse(localStorage.getItem('v6_unlocked')) || {};
+    let ismKeys = parseInt(localStorage.getItem('v6_ism_keys')) || 0;
+    let history = JSON.parse(localStorage.getItem('v6_history')) || [];
+
+    // Birinchi kirishda AI Chatni ochish
+    if (Object.keys(unlocked).length === 0) {
+        const durations = [16*3600000, 48*3600000, 99999999999];
+        unlocked['chat'] = new Date().getTime() + durations[Math.floor(Math.random()*3)];
+        save();
+    }
+
+    lottie.loadAnimation({
+        container: document.getElementById('lottie-box'),
+        renderer: 'svg', loop: true, autoplay: true,
+        path: 'https://lottie.host/81a967a4-8456-4c46-953e-d90040777553/J7O6vK2M3R.json'
+    });
+
+    function playS(id) { const a = document.getElementById(id); a.currentTime = 0; a.play(); }
+
+    function startApp() {
+        if(limits <= 0) { alert("Imkoniyatlar tugadi!"); return; }
+        playS('snd-click');
+        document.getElementById('splash').style.display = 'none';
+        document.getElementById('main-container').style.display = 'flex';
+        giveReward();
+    }
+
+    function giveReward() {
+        limits--;
+        const r = Math.random();
+        let p = { title: "Bu safar omad kelmadi", desc: "Keyingi safar albatta yutasiz!", type: 'none' };
+
+        if(r < 0.3) {
+            const s = Math.floor(Math.random()*3)+1;
+            stars += s;
+            p = { title: `+${s} STARS!`, desc: "Yulduzlaringiz ko'paydi!", type: 'star' };
+        } else if(r < 0.5) {
+            const mods = ['taom', 'ism', 'gift'];
+            const id = mods[Math.floor(Math.random()*mods.length)];
+            unlocked[id] = Math.random() < 0.2 ? 99999999999 : new Date().getTime() + 24*3600000;
+            p = { title: "YANGI BO'LIM!", desc: `${id.toUpperCase()} bo'limi ochildi!`, type: 'mod' };
+        } else if(r < 0.7) {
+            ismKeys += 3;
+            p = { title: "3 TA ISM KALITI!", desc: "Endi 3 ta ism ma'nosini bilib olishingiz mumkin!", type: 'key' };
+        }
+
+        if(p.type !== 'none') history.push({ ...p, date: new Date().toLocaleString() });
+        save();
+        showWin(p);
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('stars-val').innerText = stars;
+        document.getElementById('limit-val').innerText = limits;
+        const now = new Date().getTime();
+
+        ['chat', 'ism', 'taom', 'gift'].forEach(id => {
+            const btn = document.getElementById('m-' + id);
+            const badge = document.getElementById('t-' + id);
+            if(unlocked[id] && unlocked[id] > now) {
+                btn.classList.remove('locked');
+                const diff = unlocked[id] - now;
+                if(diff > 999999999) badge.innerHTML = `<span class="inf">∞</span>`;
+                else {
+                    const h = Math.floor(diff/3600000);
+                    const m = Math.floor((diff%3600000)/60000);
+                    const s = Math.floor((diff%60000)/1000);
+                    badge.innerText = `${h}:${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+                }
+            } else {
+                btn.classList.add('locked');
+                badge.innerText = "QULFLANGAN";
+            }
+        });
+    }
+
+    function openModule(id) {
+        if(id !== 'history' && document.getElementById('m-'+id).classList.contains('locked')) return;
+        playS('snd-click');
+        const modal = document.getElementById('app-modal');
+        const body = document.getElementById('mod-body');
+        modal.style.display = 'flex';
+
+        if(id === 'chat') {
+            body.innerHTML = `<h3>AI TAQVO</h3><div id="chat-win" class="chat-box"></div><div class="input-row"><input id="aimsg" placeholder="Savol..."><button onclick="callAI('chat')" class="btn-gold" style="width:50px; margin:0;"><i class="fas fa-paper-plane"></i></button></div>`;
+        } else if(id === 'ism') {
+            body.innerHTML = `<h3>ISM SIRLARI</h3><p>Sizda <b>${ismKeys} ta</b> kalit bor.</p><div id="ism-win" class="chat-box"></div><div class="input-row"><input id="ism-in" placeholder="Ismingiz..."><button onclick="callAI('ism')" class="btn-gold" style="width:50px; margin:0;"><i class="fas fa-magic"></i></button></div>`;
+        } else if(id === 'taom') {
+            body.innerHTML = `<h3>RAMAZON RETSEPTLARI</h3>
+                <div class="recipe-card"><b>1. Shovla (Palov)</b><p>Ramazonning sevimli taomi...</p></div>
+                <div class="recipe-card"><b>2. Iftorlik Somsa</b><p>Yengil va mazali tayyorlanishi...</p></div>
+                <button class="btn-gold" onclick="window.open('https://t.me/+gZDt7qvRxblkMTQy')">PREMIUM KANALGA O'TISH</button>`;
+        } else if(id === 'history') {
+            body.innerHTML = `<h3>YUTUQLARIM</h3>` + (history.length ? history.map(h => `<div class="recipe-card"><b>${h.title}</b><br><small>${h.date}</small></div>`).join('') : "Hali yutuqlar yo'q");
+        }
+    }
+
+    async function callAI(type) {
+        const inputId = type === 'chat' ? 'aimsg' : 'ism-in';
+        const winId = type === 'chat' ? 'chat-win' : 'ism-win';
+        const input = document.getElementById(inputId);
+        const win = document.getElementById(winId);
+
+        if(!input.value) return;
+        if(type === 'ism' && ismKeys <= 0) { alert("Kalitlar tugadi!"); return; }
+
+        const prompt = type === 'chat' ? input.value : `${input.value} ismining islomiy va lug'aviy ma'nosini, xarakterini batafsil aytib ber.`;
+        if(type === 'ism') { ismKeys--; save(); openModule('ism'); }
+
+        win.innerHTML += `<div class="msg user">${input.value}</div>`;
+        input.value = "";
+        win.scrollTop = win.scrollHeight;
+
+        try {
+            const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    model: "llama-3.3-70b-versatile", 
+                    messages: [{role:"system", content:"Sen RamazonApp botisan. Foydalanuvchiga juda tez va aqlli javob berasan."}, {role:"user", content: prompt}] 
+                })
+            });
+            const d = await r.json();
+            playS('snd-magic');
+            win.innerHTML += `<div class="msg ai">${d.choices[0].message.content}</div>`;
+            win.scrollTop = win.scrollHeight;
+        } catch(e) { win.innerHTML += `<div class="msg ai" style="color:red">Xatolik!</div>`; }
+    }
+
+    function showWin(p) {
+        if(p.type === 'none') return;
+        playS('snd-win');
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        document.getElementById('win-modal').style.display = 'flex';
+        document.getElementById('win-title').innerText = p.title;
+        document.getElementById('win-desc').innerText = p.desc;
+        lottie.loadAnimation({
+            container: document.getElementById('lottie-win-anim'),
+            renderer: 'svg', loop: false, autoplay: true,
+            path: 'https://lottie.host/86d4948a-807d-4c33-8a3c-b2586725832a/K4W6vA2N4T.json'
+        });
+    }
+
+    function shareToFriend() {
+        window.open("https://t.me/share/url?url=https://t.me/RamazonApp_bot&text=RamazonAppda yutuqlar yutdim!");
+        limits++; save(); updateUI();
+    }
+
+    function closeWin() { document.getElementById('win-modal').style.display = 'none'; }
+    function closeAppModal() { document.getElementById('app-modal').style.display = 'none'; }
+    function save() {
+        localStorage.setItem('v6_stars', stars);
+        localStorage.setItem('v6_limits', limits);
+        localStorage.setItem('v6_unlocked', JSON.stringify(unlocked));
+        localStorage.setItem('v6_ism_keys', ismKeys);
+        localStorage.setItem('v6_history', JSON.stringify(history));
+    }
+
+    setInterval(updateUI, 1000);
+    updateUI();
+</script>
+
+</body>
+</html>
